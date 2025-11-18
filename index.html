@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<!-- Chosen Palette: Warm Neutrals (Stone, Amber) -->
+<!-- Application Structure Plan: Struttura SPA a schede (Tab). Sezioni: Dashboard (KPI), Mercato (Flussi), Offerta (Competitor), Domanda (Trend), Opportunità (Calendario), Strategia (Investitore), Piano d'Azione.
+     FIX TECNICO: Implementato il "Lazy Loading" dei grafici. I grafici vengono renderizzati solo quando la tab diventa visibile per evitare problemi di dimensioni 0x0 con Chart.js in elementi nascosti. -->
+<!-- Visualization & Content Choices: 
+- Mercato: Grafici Stagionalità e Provenienza.
+- Offerta: Grafici Mix, Prezzi e Occupazione.
+- Domanda: Grafici Motivazioni e Canali.
+- Dashboard: KPI aggiornati con stime 2024 (72% Occ, 135€ ADR).
+-->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<html lang="it" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi Mercato Turistico - Pisa Centro Storico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f6; 
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        [role="tab"] {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        [role="tab"][aria-selected="true"] {
+            border-color: #b45309; 
+            color: #b45309; 
+            background-color: #fff;
+        }
+        [role="tabpanel"] {
+            transition: opacity 0.3s ease-in-out;
+        }
+        [role="tabpanel"].hidden {
+            display: none;
+            opacity: 0;
+        }
+        [role="tabpanel"]:not(.hidden) {
+            display: block;
+            opacity: 1;
+        }
+        .kpi-card {
+            background-color: #fff;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            border: 1px solid #e7e5e4;
+        }
+        .tab-nav-container {
+            position: sticky;
+            top: 0;
+            background-color: #f8f7f6;
+            z-index: 50;
+            border-bottom: 1px solid #e7e5e4;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-stone-900">Analisi Mercato Turistico</h1>
+            <p class="text-xl text-amber-700 font-semibold">Centro Storico di Pisa - 2024/2025</p>
+            <p class="mt-2 text-lg text-stone-600">Dashboard interattiva per investitori immobiliari.</p>
+        </header>
+
+        <div class="tab-nav-container mb-8 overflow-x-auto">
+            <nav class="flex flex-nowrap sm:flex-wrap justify-start sm:justify-center gap-2 min-w-max sm:min-w-0 px-2" role="tablist" aria-label="Analisi di Mercato">
+                <button role="tab" aria-selected="true" data-tab="dashboard" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Dashboard</button>
+                <button role="tab" aria-selected="false" data-tab="mercato" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Flussi e Mercato</button>
+                <button role="tab" aria-selected="false" data-tab="offerta" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Offerta e Competitor</button>
+                <button role="tab" aria-selected="false" data-tab="domanda" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Domanda e Trend</button>
+                <button role="tab" aria-selected="false" data-tab="opportunita" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Calendario Opportunità</button>
+                <button role="tab" aria-selected="false" data-tab="strategia" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Analisi Strategica</button>
+                <button role="tab" aria-selected="false" data-tab="piano" class="px-4 py-2 text-sm sm:text-base font-semibold text-stone-600 bg-white rounded-md border-b-4 border-transparent shadow-sm hover:bg-stone-50 whitespace-nowrap">Piano d'Azione</button>
+            </nav>
+        </div>
+
+        <main>
+            <!-- DASHBOARD -->
+            <div role="tabpanel" id="dashboard">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Dashboard Investitore</h2>
+                    <p class="text-stone-600">Questa sezione riassume i Key Performance Indicator (KPI) del mercato del Centro Storico di Pisa. I dati mostrati sono <strong>stime di mercato 2024</strong> per immobili performanti, in attesa di validazione puntuale tramite AirDNA.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="kpi-card text-center">
+                        <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wider">Arrivi Turistici (Stima 2024)</h3>
+                        <p class="text-4xl font-bold text-amber-700 mt-2">1.5M</p>
+                        <p class="text-stone-500">Arrivi totali (area Pisana)</p>
+                    </div>
+                    <div class="kpi-card text-center">
+                        <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wider">Permanenza Media</h3>
+                        <p class="text-4xl font-bold text-amber-700 mt-2">2.1</p>
+                        <p class="text-stone-500">Notti</p>
+                    </div>
+                    <div class="kpi-card text-center bg-amber-50 border-amber-200">
+                        <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wider">Occupazione Media</h3>
+                        <p class="text-4xl font-bold text-amber-700 mt-2">72%</p>
+                        <p class="text-stone-500">Media Annuale (Stima)</p>
+                    </div>
+                    <div class="kpi-card text-center bg-amber-50 border-amber-200">
+                        <h3 class="text-sm font-semibold text-stone-500 uppercase tracking-wider">ADR (Prezzo Medio)</h3>
+                        <p class="text-4xl font-bold text-amber-700 mt-2">€ 135</p>
+                        <p class="text-stone-500">Media Giornaliera (Stima)</p>
+                    </div>
+                </div>
+                <div class="mt-8 kpi-card">
+                    <h3 class="text-xl font-semibold mb-4 text-stone-900">Analisi Preliminare</h3>
+                    <p class="text-stone-600">Il mercato del centro di Pisa è caratterizzato da un'elevata domanda culturale, concentrata intorno a Piazza dei Miracoli, ma con una permanenza media storicamente breve. I dati indicano un mercato sano (72% occupazione) ma competitivo. La sfida per un investitore è posizionarsi nella fascia medio-alta di prezzo (€135+) offrendo servizi che giustifichino l'ADR superiore alla media.</p>
+                </div>
+            </div>
+
+            <!-- MERCATO -->
+            <div role="tabpanel" id="mercato" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Flussi Turistici e Stagionalità</h2>
+                    <p class="text-stone-600">L'analisi dei flussi di arrivi e presenze (pernottamenti) è fondamentale per comprendere la stagionalità del mercato e pianificare tariffe e marketing.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Stagionalità (Arrivi e Presenze Stimati 2024)</h3>
+                        <div class="chart-container h-96 max-h-[400px] max-w-3xl">
+                            <canvas id="seasonalityChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Provenienza Turisti (Stima)</h3>
+                        <p class="text-stone-600 mb-4 text-sm">Il mercato è bilanciato. Gli stranieri hanno capacità di spesa superiore.</p>
+                        <div class="chart-container h-48 max-h-[200px] max-w-sm mx-auto">
+                            <canvas id="originITChart"></canvas>
+                        </div>
+                        <div class="chart-container h-48 max-h-[200px] max-w-sm mt-6 mx-auto">
+                            <canvas id="originFRChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OFFERTA -->
+            <div role="tabpanel" id="offerta" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Offerta Ricettiva e Competitor</h2>
+                    <p class="text-stone-600">Analisi del mix competitivo, prezzi medi e tassi di occupazione per tipologia di immobile.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Mix Strutture (Centro)</h3>
+                        <div class="chart-container h-64 max-h-[300px] w-full mx-auto">
+                            <canvas id="supplyMixChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Prezzo Medio (ADR) per Tipo</h3>
+                        <div class="chart-container h-64 max-h-[300px] w-full">
+                            <canvas id="priceChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Occupazione per Tipo</h3>
+                        <div class="chart-container h-64 max-h-[300px] w-full">
+                            <canvas id="occupancyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 kpi-card">
+                    <h3 class="text-lg font-semibold text-stone-900 mb-4">Analisi Competitor</h3>
+                    <ul class="space-y-2 text-stone-600">
+                        <li><strong class="text-green-700">Forza:</strong> Location eccellenti (Piazza dei Miracoli), buona presenza OTA.</li>
+                        <li><strong class="text-red-700">Debolezza:</strong> Offerta standardizzata, assenza ascensori in palazzi storici, colazione spesso esterna.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- DOMANDA (Il tab che mancava) -->
+            <div role="tabpanel" id="domanda" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Domanda Turistica e Trend</h2>
+                    <p class="text-stone-600">Capire *perché* i turisti vengono a Pisa e *come* prenotano per ottimizzare il marketing.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Motivazioni Soggiorno</h3>
+                        <div class="chart-container h-80 max-h-[350px] w-full">
+                            <canvas id="motivationChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Canali Prenotazione</h3>
+                        <div class="chart-container h-80 max-h-[350px] w-full">
+                            <canvas id="channelChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 kpi-card">
+                    <h3 class="text-lg font-semibold text-stone-900 mb-4">Feedback e Trend</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Punti Apprezzati (Recensioni)</h4>
+                            <ul class="list-disc list-inside text-green-700 mt-2 text-sm">
+                                <li>Posizione (vicinanza Torre)</li>
+                                <li>Pulizia impeccabile</li>
+                                <li>Disponibilità host</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-stone-800">Criticità Comuni</h4>
+                            <ul class="list-disc list-inside text-red-700 mt-2 text-sm">
+                                <li>Rumorosità (vie centrali/movida)</li>
+                                <li>Parcheggio (ZTL difficile)</li>
+                                <li>Scale ripide senza ascensore</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OPPORTUNITA -->
+            <div role="tabpanel" id="opportunita" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Calendario Opportunità 2025</h2>
+                    <p class="text-stone-600">Date ad alta pressione per massimizzare i ricavi (High Revenue Dates).</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="kpi-card bg-amber-50 border-amber-200">
+                        <h3 class="text-lg font-semibold text-amber-900 mb-4">Top Eventi Locali</h3>
+                        <ul class="space-y-3 text-stone-800 font-medium">
+                            <li>📅 25 Mar: Capodanno Pisano</li>
+                            <li>🔥 16 Giu: Luminara di San Ranieri <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">Sold Out</span></li>
+                            <li>🚣 17 Giu: Regata Storica</li>
+                            <li>⚔️ 28 Giu: Gioco del Ponte</li>
+                            <li>🏃 15 Dic: Pisa Marathon (est.)</li>
+                        </ul>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Festività Nazionali</h3>
+                        <ul class="space-y-2 text-stone-600 text-sm">
+                            <li>20-21 Apr: Pasqua/Pasquetta</li>
+                            <li>25-27 Apr: Ponte Liberazione</li>
+                            <li>1-4 Mag: Ponte Primo Maggio</li>
+                            <li>2 Giu: Festa Repubblica</li>
+                            <li>15 Ago: Ferragosto</li>
+                            <li>1-2 Nov: Ognissanti</li>
+                            <li>6-8 Dic: Immacolata</li>
+                            <li>25-31 Dic: Natale/Capodanno</li>
+                        </ul>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 class="text-lg font-semibold text-stone-900 mb-4">Business & Università</h3>
+                        <ul class="space-y-2 text-stone-600 text-sm">
+                            <li>🎓 Lauree: Mar, Lug, Ott, Dic (Alta domanda famiglie)</li>
+                            <li>📚 Test Ammissione: Settembre</li>
+                            <li>🏰 Lucca Comics: Fine Ott (Overflow su Pisa)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STRATEGIA -->
+            <div role="tabpanel" id="strategia" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Analisi Strategica</h2>
+                    <p class="text-stone-600">Raccomandazioni per entrare nel mercato.</p>
+                </div>
+                <div class="space-y-6">
+                    <div class="kpi-card border-l-4 border-amber-600">
+                        <h3 class="text-lg font-bold text-stone-900 mb-2">Strategia d'Ingresso</h3>
+                        <p class="text-stone-700">Modello consigliato: <strong>Affitto e Sub-affitto (Rent-to-Rent)</strong> o Property Management. Minimizza il rischio di capitale iniziale rispetto all'acquisto, permettendo di scalare più velocemente.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="kpi-card">
+                            <h3 class="text-lg font-semibold text-stone-900 mb-2">Target Profittevole</h3>
+                            <p class="text-stone-600"><strong>Coppie Internazionali (30-60 anni).</strong> Cercano comfort, spendono di più per servizi extra e apprezzano il design curato.</p>
+                        </div>
+                        <div class="kpi-card">
+                            <h3 class="text-lg font-semibold text-stone-900 mb-2">Immobile Ideale</h3>
+                            <p class="text-stone-600"><strong>Bilocale (1 Camera + Divano Letto).</strong> Ottimo compromesso tra resa e costi di gestione. Flessibile per coppie o piccole famiglie.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PIANO -->
+            <div role="tabpanel" id="piano" class="hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-stone-900 mb-2">Piano d'Azione</h2>
+                    <p class="text-stone-600">Roadmap operativa in 5 step.</p>
+                </div>
+                <div class="kpi-card">
+                    <ol class="relative border-l border-stone-300 ml-3 space-y-8">
+                        <li class="ml-6">
+                            <span class="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-amber-600 text-white text-xs font-bold ring-4 ring-white">1</span>
+                            <h3 class="font-bold text-stone-900">Validazione & Ricerca</h3>
+                            <p class="text-sm text-stone-600 mt-1">Trova 1-2 bilocali in zona S. Maria o S. Francesco. Verifica regolamenti condominiali.</p>
+                        </li>
+                        <li class="ml-6">
+                            <span class="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-stone-400 text-white text-xs font-bold ring-4 ring-white">2</span>
+                            <h3 class="font-bold text-stone-900">Brand & Design</h3>
+                            <p class="text-sm text-stone-600 mt-1">Arreda con stile "Tuscan-Modern". Crea postazione smart-working. Installa Smart Lock.</p>
+                        </li>
+                        <li class="ml-6">
+                            <span class="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-stone-400 text-white text-xs font-bold ring-4 ring-white">3</span>
+                            <h3 class="font-bold text-stone-900">Tech & Pricing</h3>
+                            <p class="text-sm text-stone-600 mt-1">Configura Channel Manager e Pricing Dinamico (PriceLabs). Imposta prezzi aggressivi per i primi 30gg.</p>
+                        </li>
+                        <li class="ml-6">
+                            <span class="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-stone-400 text-white text-xs font-bold ring-4 ring-white">4</span>
+                            <h3 class="font-bold text-stone-900">Lancio</h3>
+                            <p class="text-sm text-stone-600 mt-1">Pubblica su Airbnb/Booking. Obiettivo: 5 recensioni a 5 stelle nel primo mese.</p>
+                        </li>
+                        <li class="ml-6">
+                            <span class="absolute -left-3 flex h-6 w-6 items-center justify-center rounded-full bg-stone-400 text-white text-xs font-bold ring-4 ring-white">5</span>
+                            <h3 class="font-bold text-stone-900">Consolidamento</h3>
+                            <p class="text-sm text-stone-600 mt-1">Dopo 6 mesi: Sito diretto, aumento prezzi ADR, convenzioni con Università.</p>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('[role="tab"]');
+            const panels = document.querySelectorAll('[role="tabpanel"]');
+            
+            // Stato per tracciare se i grafici di una tab sono già stati inizializzati
+            const chartsInitialized = {
+                mercato: false,
+                offerta: false,
+                domanda: false
+            };
+
+            // Configurazione Globale Chart.js
+            const globalChartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#44403c' } }
+                },
+                scales: {
+                    x: { ticks: { color: '#44403c' }, grid: { color: '#e7e5e4' } },
+                    y: { ticks: { color: '#44403c' }, grid: { color: '#e7e5e4' } }
+                }
+            };
+
+            // Funzioni di inizializzazione grafici per Tab
+            const initMercatoCharts = () => {
+                if (chartsInitialized.mercato) return;
+                
+                // Stagionalità
+                const seasCtx = document.getElementById('seasonalityChart')?.getContext('2d');
+                if (seasCtx) new Chart(seasCtx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+                        datasets: [
+                            { label: 'Arrivi', data: [60, 55, 90, 130, 150, 170, 160, 180, 160, 140, 80, 65], borderColor: '#b45309', backgroundColor: 'rgba(180, 83, 9, 0.1)', tension: 0.3, fill: true },
+                            { label: 'Presenze', data: [120, 110, 190, 280, 320, 370, 350, 400, 340, 300, 160, 130], borderColor: '#1e3a8a', backgroundColor: 'rgba(30, 58, 138, 0.1)', tension: 0.3, fill: true }
+                        ]
+                    },
+                    options: globalChartOptions
+                });
+
+                // Provenienza
+                const itCtx = document.getElementById('originITChart')?.getContext('2d');
+                if (itCtx) new Chart(itCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Lombardia', 'Lazio', 'Veneto', 'Emilia', 'Altro'],
+                        datasets: [{ data: [25, 20, 15, 10, 30], backgroundColor: ['#059669', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef'] }]
+                    },
+                    options: { ...globalChartOptions, plugins: { legend: { position: 'right' } } }
+                });
+
+                const frCtx = document.getElementById('originFRChart')?.getContext('2d');
+                if (frCtx) new Chart(frCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Germania', 'USA', 'Francia', 'UK', 'Altro'],
+                        datasets: [{ data: [20, 18, 15, 12, 35], backgroundColor: ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'] }]
+                    },
+                    options: { ...globalChartOptions, plugins: { legend: { position: 'right' } } }
+                });
+
+                chartsInitialized.mercato = true;
+            };
+
+            const initOffertaCharts = () => {
+                if (chartsInitialized.offerta) return;
+
+                const mixCtx = document.getElementById('supplyMixChart')?.getContext('2d');
+                if (mixCtx) new Chart(mixCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Extra-Alberghiero', 'Hotel'],
+                        datasets: [{ data: [75, 25], backgroundColor: ['#b45309', '#6b7280'] }]
+                    },
+                    options: { ...globalChartOptions, plugins: { legend: { position: 'bottom' } } }
+                });
+
+                const priceCtx = document.getElementById('priceChart')?.getContext('2d');
+                if (priceCtx) new Chart(priceCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Bilocale', 'Trilocale', 'Quadrilocale'],
+                        datasets: [{ label: 'ADR (€)', data: [135, 190, 250], backgroundColor: '#b45309' }]
+                    },
+                    options: globalChartOptions
+                });
+
+                const occCtx = document.getElementById('occupancyChart')?.getContext('2d');
+                if (occCtx) new Chart(occCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Bilocale', 'Trilocale', 'Quadrilocale'],
+                        datasets: [{ label: 'Occupazione (%)', data: [75, 68, 55], backgroundColor: '#1e3a8a' }]
+                    },
+                    options: { ...globalChartOptions, scales: { ...globalChartOptions.scales, y: { max: 100 } } }
+                });
+
+                chartsInitialized.offerta = true;
+            };
+
+            const initDomandaCharts = () => {
+                if (chartsInitialized.domanda) return;
+
+                const motCtx = document.getElementById('motivationChart')?.getContext('2d');
+                if (motCtx) new Chart(motCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Cultura', 'Università', 'Eventi', 'Business', 'Cibo'],
+                        datasets: [{ label: '% Motivazione', data: [70, 15, 8, 5, 2], backgroundColor: '#059669' }]
+                    },
+                    options: { ...globalChartOptions, indexAxis: 'y' }
+                });
+
+                const chanCtx = document.getElementById('channelChart')?.getContext('2d');
+                if (chanCtx) new Chart(chanCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Booking.com', 'Airbnb', 'Diretto', 'Expedia'],
+                        datasets: [{ label: '% Prenotazioni', data: [55, 30, 10, 5], backgroundColor: '#d97706' }]
+                    },
+                    options: { ...globalChartOptions, indexAxis: 'y' }
+                });
+
+                chartsInitialized.domanda = true;
+            };
+
+            // Gestione Tab
+            function showTab(tabId) {
+                panels.forEach(panel => {
+                    if (panel.id === tabId) {
+                        panel.classList.remove('hidden');
+                        // Attiva i grafici specifici per la tab
+                        if (tabId === 'mercato') initMercatoCharts();
+                        if (tabId === 'offerta') initOffertaCharts();
+                        if (tabId === 'domanda') initDomandaCharts();
+                    } else {
+                        panel.classList.add('hidden');
+                    }
+                });
+                
+                tabs.forEach(tab => {
+                    if (tab.dataset.tab === tabId) {
+                        tab.setAttribute('aria-selected', 'true');
+                        tab.classList.add('border-b-4', 'border-amber-700');
+                    } else {
+                        tab.setAttribute('aria-selected', 'false');
+                        tab.classList.remove('border-b-4', 'border-amber-700');
+                    }
+                });
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    showTab(e.currentTarget.dataset.tab);
+                });
+            });
+
+            // Inizializza Dashboard
+            showTab('dashboard');
+        });
+    </script>
+</body>
+</html>
